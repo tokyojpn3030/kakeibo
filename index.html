@@ -921,7 +921,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-11-24 13:20 版175';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-11-29 14:40 版175';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版144';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -8149,7 +8149,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       '<label class="check"><input type="checkbox" id="cnPending" checked> 家の名前・パスワード・家族の名前は、招待した相手に決めてもらう</label>' +
       '<div class="note" style="margin:0 0 10px 34px">招待リンクを送るだけで、最初に開いた人が決めます。パスワードを伝える必要はありません。</div>' +
       '<div class="field hidden" id="cnNameBox"><label for="cnName">家の名前</label><input class="input" id="cnName" placeholder="例:○○家"></div>' +
-      '<label class="check"><input type="checkbox" id="cnDetail"> お知らせメールに、支払いの名前と金額まで書く(自分だけで使う家)</label>' +
+      '<label class="check"><input type="checkbox" id="cnDetail"> この家は1人で使う(お知らせメールに、支払いの名前・金額や予定の中身まで書きます)</label>' +
       '<div class="error hidden" id="cnErr"></div>' +
       '<button class="btn btn-primary btn-block" id="cnGo" style="margin-top:12px">作る</button>' + adminBack('cnB'));
     $('cnB').addEventListener('click', openAdmin);
