@@ -921,7 +921,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-11-29 14:40 版175';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-11-29 14:50 版176';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版144';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -7170,7 +7170,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     // 残りのお知らせ:何日分になったら知らせるか(3週間前・1週間前・3日前・無くなる日)
     m.stock = m.stock || { on: true, line: true, days: [{ d: 21, on: true }, { d: 7, on: true }, { d: 3, on: false }, { d: 0, on: true }] };
     if (!('mail' in m.stock)) m.stock.mail = true;
-    m.stockSeen = m.stockSeen || {}; m.visits = m.visits || {};
+    m.stockSeen = m.stockSeen || {}; m.visits = m.visits || {}; m.notVisit = m.notVisit || [];   // notVisit:受診ではない場所の名前(仕事で行く診療所など)
     return m;
   }
   function medSave(m) {
@@ -7253,6 +7253,8 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     return MEDV.plans.filter(function (p) {
       var d = medDays(p.date, t); if (d < 0 || d > 3) return false;
       var txt = (p.title || '') + ' ' + (p.place || '');
+      if (p.kind !== '病院・予約') return false;   // 受診と見なすのは「病院・予約」の予定だけ(仕事で行く診療所などは聞かない)
+      var tk = medKey(txt); if (m.notVisit.some(function (k) { return k && tk.indexOf(k) >= 0; })) return false;
       if (!((hos && medKey(txt).indexOf(hos) >= 0) || MED_VISIT_RE.test(txt) || /🏥/.test(p.memo || ''))) return false;
       if (d === 0 && !(now >= '16:00' || (p.time && now >= medAddMin(p.time, 120)))) return false;   // 受診のあと(夕方から)
       var v = m.visits[p.id] || {};
@@ -7321,7 +7323,8 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       h += '<div class="card" style="border-left:6px solid var(--primary);margin-bottom:12px"><div style="font-size:19px;font-weight:700;margin-bottom:8px">🏥 ' +
         (vp.date === t ? '今日' : esc(md(vp.date))) + 'は ' + esc(vp.place || vp.title) + ' の受診日でした</div>' +
         '<div style="display:flex;flex-direction:column;gap:8px">' + vb('med', '📷 お薬の説明書を読む') + vb('hos', '🧾 病院の領収書を読む(医療費)') + vb('pha', '🧾 薬局の領収書を読む(薬代)') +
-        '<div style="display:flex;gap:8px"><button class="btn btn-text" id="mvLater" style="flex:1">あとで</button><button class="btn btn-text" id="mvSkip" style="flex:1">今回はなし</button></div></div></div>';
+        '<div style="display:flex;gap:8px"><button class="btn btn-text" id="mvLater" style="flex:1">あとで</button><button class="btn btn-text" id="mvSkip" style="flex:1">今回はなし</button></div>' +
+        '<button class="btn btn-text btn-block" id="mvNot" style="margin-top:2px">🚫 受診ではない(仕事などで行った)</button></div></div>';
     }
     // 📦 残りのお知らせ
     var als = medAlerts(m);
@@ -7398,6 +7401,13 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       }); });
       $('mvLater').addEventListener('click', function () { MEDV.later[vp.id] = 1; renderMed(); toast('次にアプリを開いたときに、また出します'); });
       $('mvSkip').addEventListener('click', function () { mark({ skip: true }); renderMed(); toast('今回の受診は登録しないことにしました'); });
+      $('mvNot').addEventListener('click', function () {
+        var name = String(vp.place || vp.title || '').trim(), k = medKey(name), m2 = medLoad();
+        m2.visits[vp.id] = Object.assign(m2.visits[vp.id] || {}, { skip: true });
+        if (k && m2.notVisit.indexOf(k) < 0) { m2.notVisit.push(k); m2.notVisitNames = Object.assign(m2.notVisitNames || {}, (function () { var o = {}; o[k] = name; return o; })()); }
+        medSave(m2); medCheckBanner(); renderMed();
+        toast('「' + name + '」は受診ではないと覚えました。次からこの名前の予定は聞きません');
+      });
     }
     if ($('medCost')) $('medCost').addEventListener('click', function () {
       if (!feat('rank')) return toast('⚙ →「使う機能を選ぶ」で「📊 ランキング・グラフ・気づき」をオンにすると見られます');
@@ -7824,6 +7834,8 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
           '<input class="input" type="time" data-st="' + s[0] + '" value="' + esc(c.t) + '" style="width:140px;flex:none;padding:8px 8px">' + sw('ms_' + s[0], c.on) + '</div>';
       }).join('') + '</div>' +
       '<div class="med-srow" style="margin-top:12px"><div style="flex:1;font-size:18px">アプリを開いた時に表示する</div>' + sw('msApp', m.app) + '</div>' +
+      (m.notVisit.length ? '<h3 style="margin:22px 0 6px">🚫 受診ではない場所</h3><div class="note" style="margin-bottom:6px">この名前が入った予定は、「受診の日でした」と聞きません。本当に受診するようになったら消してください。</div>' +
+        m.notVisit.map(function (k) { return '<div class="med-srow"><div style="flex:1;font-size:18px">' + esc((m.notVisitNames || {})[k] || k) + '</div><button type="button" class="btn btn-text" data-nv="' + esc(k) + '">消す</button></div>'; }).join('') : '') +
       '<h3 style="margin:22px 0 6px">📦 残りのお知らせ</h3>' +
       '<div class="card med-all"><div style="font-size:19px;font-weight:700">残りのお知らせ</div>' + sw('msStock', m.stock.on) + '</div>' +
       '<div class="note" style="margin:4px 0 6px">あと何日分になったら知らせるか。受診の予約に間に合うよう、早めの日を選んでおけます。</div>' +
@@ -7845,6 +7857,10 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     $('sheet').querySelectorAll('.sw').forEach(function (b) { b.addEventListener('click', function () { toggle(b); }); });
     function setAll(on) { MED_SLOTS.forEach(function (s) { var b = $('ms_' + s[0]); if (b.classList.contains('on') !== on) toggle(b); }); }
     $('msOnAll').addEventListener('click', function () { setAll(true); });
+    $('sheet').querySelectorAll('[data-nv]').forEach(function (b) { b.addEventListener('click', function () {
+      var m2 = medLoad(); m2.notVisit = m2.notVisit.filter(function (k) { return k !== b.dataset.nv; }); medSave(m2);
+      b.closest('.med-srow').remove(); toast('消しました。この名前の予定も、また受診の日として聞きます');
+    }); });
     var mailTo = function () {
       (DEMO ? Promise.resolve({ notify: { email: '' } }) : api('getNotify', { person: state.owner })).then(function (r) {
         var e = (r.notify || {}).email;
