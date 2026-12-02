@@ -417,6 +417,18 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
 .tb-sum b { font-size: 19px; }
 .g-buy { grid-template-columns: 70px minmax(0, 1fr) 44px 96px; }
 .g-it { grid-template-columns: minmax(0, 1fr) 34px 92px; }
+.g-lg { grid-template-columns: 62px minmax(0, 1fr) 104px; }
+.g-lg.t { grid-template-columns: 62px minmax(0, 1fr) 104px 28px; }
+.g-slip { grid-template-columns: minmax(0, 1fr) 76px 96px; }
+.g-inc { grid-template-columns: 62px minmax(0, 1fr) 100px; }
+.tb-row .td { font-size: 15px; color: var(--primary); font-weight: 700; white-space: nowrap; }
+.tb-row .td small { font-size: 12px; color: var(--text-2); font-weight: 400; margin-left: 1px; }
+.tb-row .tn small { display: block; font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-row .ta small { display: block; font-size: 12px; color: var(--text-2); font-weight: 400; }
+.tb-row .ta.plus { color: var(--good); }
+.tb-row .tt { text-align: center; color: var(--text-2); }
+.tb-row.dim { opacity: .65; }
+.inst-table thead th { position: sticky; top: -1px; z-index: 2; background: var(--primary-soft); color: var(--on-primary-soft); }
 .tb-r { text-align: right; }
 .tb-list { background: var(--surface); border: 1px solid var(--line); border-top: none; border-radius: 0 0 10px 10px; overflow: hidden; margin-bottom: 10px; }
 .tb-row { width: 100%; min-height: 48px; border: none; border-bottom: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
@@ -943,7 +955,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-02 15:30 版177';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-02 16:30 版178';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版144';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -2851,18 +2863,18 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     var tot = l.reduce(function (a, p) { return a + (Number(p.amount) || 0); }, 0);
     openSheet('<div class="grip"></div><h2>🧾 ' + esc(g) + (kind === 'due' ? '(未・今月が期限)' : '(今月払った分)') + '</h2>' +
       '<div class="note" style="font-size:15px;margin-bottom:6px">' + (g === '税' ? '住民税・固定資産税・自動車税など' : g === '保険' ? '社会保険料・国民健康保険・任意継続保険料など' : '公共料金・家賃・振込・手数料など(税・保険のほか)') + '</div>' +
-      '<div class="kv"><span>合計 <span class="in-sub">' + l.length + '件</span></span><b>' + yen(tot) + '</b></div>' +
+      '<div class="tb-head in-sheet"><div class="tb-cols g-lg"><span>' + (kind === 'due' ? '期限' : '払った日') + '</span><span>名前</span><span class="tb-r">金額</span></div>' +
+      '<div class="tb-sum g-lg"><span></span><span>' + l.length + '件</span><span class="tb-r"><b>' + yen(tot) + '</b></span></div></div><div class="tb-list">' +
       l.map(function (p) {
-        return cx({ hot: kind === 'due' && p.due < today(),
-          l1: '<b>' + esc(md(dt(p))) + '</b><span class="ct" style="flex:1">' + payName(p) + '</span><span class="ct">' + yen(Number(p.amount) || 0) + '</span>',
-          l2: '<span>' + esc(p.category || '') + '</span>' + (kind === 'due' ? '<span>期限 ' + esc(md(p.due)) + '</span>' : (p.place ? '<span>' + esc(p.place) + '</span>' : '')),
-          right: kind === 'due' ? '<button type="button" class="btn btn-tonal" data-igp="' + esc(p.id) + '" style="min-height:40px;padding:0 10px;font-size:15px">✅ 払った</button>' : '' });
-      }).join('') +
+        return '<button type="button" class="tb-row g-lg" data-igp="' + esc(p.id) + '"><span class="td"' + (kind === 'due' && p.due < today() ? ' style="color:var(--danger)"' : '') + '>' + esc(sdate(dt(p))) + '</span>' +
+          '<span class="tn">' + payName(p) + '<small>' + esc(p.category || '') + (p.place ? ' ・ ' + esc(p.place) : '') + '</small></span><span class="ta">' + yen(Number(p.amount) || 0) + '</span></button>';
+      }).join('') + '</div>' + (kind === 'due' ? '<div class="note" style="font-size:15px">1行を押すと、「✅ 払った」にできます</div>' : '') +
       '<button class="btn btn-tonal btn-block" id="igBack" style="margin-top:10px">閉じる</button>');
     $('igBack').addEventListener('click', closeSheet);
     $('sheet').querySelectorAll('[data-igp]').forEach(function (b) { b.addEventListener('click', function () {
       if (!findPay(b.dataset.igp)) pay.list = (state.allPays || []).slice();
-      pay.returnGroup = null; openPaidForm(b.dataset.igp);
+      pay.returnGroup = null; pay.editReturn = function () { openIncomeChip(k, who); };
+      openPayAct(b.dataset.igp, kind === 'due', function () { openIncomeChip(k, who); });
     }); });
   }
   /* ---------- 年金の決まり(このスマホに保存) ----------
@@ -3078,6 +3090,11 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     state.incBack = null;
     if (state.incomeOk === false) { alert('窓口(お家の家計簿 窓口)がまだ古い版です。新しいプログラムに入れ替えてデプロイしてください'); return; }
     var list = (state.incomeMonth === state.month ? state.incomes : []) || [];
+    var rowsT = list.slice().map(function (x, i) { return { x: x, i: i }; }).sort(function (a, b) { return a.x.date < b.x.date ? -1 : 1; }).map(function (o) {
+      var x = o.x;
+      return '<button type="button" class="tb-row g-inc" data-inc="' + o.i + '"><span class="td">' + esc(sdate(x.date)) + '<small>' + '日月火水木金土'.charAt(new Date(x.date + 'T00:00:00').getDay()) + '</small></span>' +
+        '<span class="tn">' + esc(x.kind) + '<small>' + nm(x.person) + (x.memo ? ' ・ ' + esc(x.memo) : '') + '</small></span><span class="ta">' + yen(x.amount) + '</span></button>';
+    }).join('');
     var rows = list.map(function (x, i) {
       return '<button class="in-line" data-inc="' + i + '" style="width:100%;background:none;border:none;border-bottom:1px solid var(--line);text-align:left;color:var(--text);font:inherit;cursor:pointer"><span>' + esc(x.kind) + ' <span class="in-sub">' + esc(md(x.date)) + ' ・ ' + nm(x.person) + (x.memo ? ' ・ ' + esc(x.memo) : '') + '</span></span>' +
         '<span style="white-space:nowrap"><b>' + yen(x.amount) + '</b> ›</span></button>';
@@ -3085,7 +3102,10 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     var due = pensionDue();
     openSheet('<div class="grip"></div><h2>💰 ' + esc(monthLabel(state.month)) + 'の収入</h2>' +
       due.map(function (d, i) { return pensionCard(d, i); }).join('') +
-      '<div class="card" style="margin-bottom:12px">' + (rows ? '<div class="in-sub" style="margin-bottom:4px">押すと、直す・取り消すができます</div>' + rows : '<div class="note">この月の収入は、まだ入っていません。</div>') +
+      (rowsT ? '<div class="tb-head in-sheet"><div class="tb-cols g-inc"><span>日付</span><span>種類</span><span class="tb-r">金額</span></div>' +
+        '<div class="tb-sum g-inc"><span></span><span>合計 ' + list.length + '件</span><span class="tb-r"><b>' + yen(monthIncome('')) + '</b></span></div></div><div class="tb-list">' + rowsT + '</div>' +
+        '<div class="note" style="font-size:15px;margin-bottom:10px">1行を押すと、直す・取り消すができます</div>' : '') +
+      '<div class="card" style="margin-bottom:12px' + (rowsT ? ';display:none' : '') + '">' + (rows ? '<div class="in-sub" style="margin-bottom:4px">押すと、直す・取り消すができます</div>' + rows : '<div class="note">この月の収入は、まだ入っていません。</div>') +
       (list.length ? '<div class="in-line" style="font-size:19px"><b>合計</b><b>' + yen(monthIncome('')) + '</b></div>' : '') + '</div>' +
       '<button class="btn btn-primary btn-block" id="incAdd">＋ 収入を入れる</button>' +
       '<button class="btn btn-tonal btn-block" id="incRule" style="margin-top:10px">🗓 年金の決まり(入る日と金額・自動で入れる)</button>' +
@@ -3179,6 +3199,8 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
      rows: [{ date, label(html), sub(文字), amount(数), attrs(文字), tail(html) }]
      mode 'sum':古い順に足していった合計 / 'bal':その記録のあとの残高(endBal = 今の残高。tieDesc:同じ日は新しいものが先に並んでいる) */
   function ledgerDesc() { return store.get('ledgerOrder') === 'desc'; }
+  // 表の日付は短く:今年なら 12/30、ほかの年なら 27/1/10
+  function sdate(d) { var m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); if (!m) return d || '—'; return (m[1] === today().slice(0, 4) ? '' : m[1].slice(2) + '/') + Number(m[2]) + '/' + Number(m[3]); }
   function ledgerHtml(rows, mode, endBal, tieDesc) {
     var idx = rows.map(function (r, i) { return i; });
     idx.sort(function (a, b) { return rows[a].date < rows[b].date ? -1 : rows[a].date > rows[b].date ? 1 : (tieDesc ? b - a : a - b); });   // 古い順
@@ -3186,15 +3208,23 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     if (mode === 'bal') { var after = endBal || 0; for (var k = idx.length - 1; k >= 0; k--) { run[idx[k]] = after; after -= rows[idx[k]].amount || 0; } }
     else idx.forEach(function (i) { acc += rows[i].amount || 0; run[i] = acc; });
     if (ledgerDesc()) idx.reverse();
+    var tail = rows.some(function (r) { return r.tail; }), g = 'g-lg' + (tail ? ' t' : '');
+    var tot = rows.reduce(function (a, r) { return a + (r.amount || 0); }, 0);
     var head = '<div style="display:flex;justify-content:flex-end;margin:-2px 0 6px"><button type="button" class="btn btn-tonal lg-sort" style="min-height:42px;padding:0 14px;font-size:16px">↕ ' +
-      (ledgerDesc() ? '新しい順' : '古い順') + ' ・ 押すと' + (ledgerDesc() ? '古い順' : '新しい順') + 'に</button></div>';
-    return head + '<div class="card" style="margin-bottom:12px">' + (idx.map(function (i) {
+      (ledgerDesc() ? '新しい順' : '古い順') + ' ・ 押すと' + (ledgerDesc() ? '古い順' : '新しい順') + 'に</button></div>' +
+      // 項目名と合計は止まったまま
+      '<div class="tb-head in-sheet"><div class="tb-cols ' + g + '"><span>日付</span><span>内容</span><span class="tb-r">金額・' + (mode === 'bal' ? '残高' : '合計') + '</span>' + (tail ? '<span></span>' : '') + '</div>' +
+      (mode === 'bal' ? '' : '<div class="tb-sum ' + g + '"><span></span><span>' + rows.length + '件</span><span class="tb-r"><b>' + yen(tot) + '</b></span>' + (tail ? '<span></span>' : '') + '</div>') + '</div>';
+    return head + '<div class="tb-list">' + (idx.map(function (i) {
       var r = rows[i], a = r.amount || 0;
-      var amt = mode === 'bal' ? '<b class="' + (a > 0 ? 'in-down' : '') + '">' + (a > 0 ? '+' : '−') + yen(Math.abs(a)) + '</b>' : '<b>' + yen(a) + '</b>';
-      return '<div class="in-line"' + (r.attrs || '') + '><span>' + esc(md(r.date)) + (r.date ? '(' + '日月火水木金土'.charAt(new Date(r.date + 'T00:00:00').getDay()) + ')' : '') + ' ' + (r.label || '') + (r.sub ? '<br><span class="in-sub">' + esc(r.sub) + '</span>' : '') + (r.extra || '') + '</span>' +
-        '<span style="white-space:nowrap;display:flex;align-items:center;gap:6px"><span style="text-align:right">' + amt +
-        '<br><span class="in-sub">' + (mode === 'bal' ? '残高 ' : '合計 ') + yen(run[i]) + '</span></span>' + (r.tail || '') + '</span></div>';
-    }).join('') || '<div class="note">ありません</div>') + '</div>';
+      var amt = mode === 'bal' ? '<span class="ta' + (a > 0 ? ' plus' : '') + '">' + (a > 0 ? '+' : '−') + yen(Math.abs(a)) : '<span class="ta' + (a < 0 ? ' neg' : '') + '">' + yen(a);
+      var at = r.attrs || '', dimmed = /opacity:\s*\.6/.test(at);
+      return '<div class="tb-row ' + g + (dimmed ? ' dim' : '') + '"' + at.replace(/style="[^"]*"/, 'style="cursor:pointer"') + '>' +
+        '<span class="td">' + esc(sdate(r.date)) + (r.date ? '<small>' + '日月火水木金土'.charAt(new Date(r.date + 'T00:00:00').getDay()) + '</small>' : '') + '</span>' +
+        '<span class="tn">' + (r.label || '') + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + (r.extra || '') + '</span>' +
+        amt + '<small>' + (mode === 'bal' ? '残高 ' : '計 ') + yen(run[i]) + '</small></span>' +
+        (tail ? '<span class="tt">' + (r.tail || '') + '</span>' : '') + '</div>';
+    }).join('') || '<div class="note" style="padding:10px">ありません</div>') + '</div>';
   }
   function bindLedger(rerender) {
     document.querySelectorAll('#sheet .lg-sort').forEach(function (b) { b.addEventListener('click', function () {
@@ -5538,11 +5568,12 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     $('payAheadTitle').textContent = 'これから' + months + 'か月の支払い';
     // 登録した支払い(納付書・請求書ごと)。新しく取り込んだ順
     var gs = payGroups();
-    $('payKinds').innerHTML = gs.length ? gs.map(function (g) {
-      return '<button class="slip-line" data-group="' + esc(g.key) + '">' +
-        '<span class="c1">' + esc(g.cat) + '</span><span class="c2">' + esc(groupYears(g)) + '</span>' +
-        '<span class="c3">' + yen(g.done + g.left) + '</span></button>';
-    }).join('') : '<div class="empty" style="padding:20px 16px"><div class="big">まだ支払いがありません</div>納付書・請求書を撮ると、ここに並びます</div>';
+    $('payKinds').innerHTML = gs.length ? '<div class="tb-head in-sheet" style="position:static"><div class="tb-cols g-slip"><span>名前</span><span>年</span><span class="tb-r">合計</span></div>' +
+      '<div class="tb-sum g-slip"><span>' + gs.length + '件</span><span></span><span class="tb-r"><b>' + yen(gs.reduce(function (a, g) { return a + g.done + g.left; }, 0)) + '</b></span></div></div><div class="tb-list">' +
+      gs.map(function (g) {
+        return '<button type="button" class="tb-row g-slip" data-group="' + esc(g.key) + '"><span class="tn">' + esc(g.cat) + (g.left ? '<small>未払い ' + yen(g.left) + '</small>' : '<small>全部済み</small>') + '</span>' +
+          '<span class="tq" style="text-align:left">' + esc(groupYears(g)) + '</span><span class="ta">' + yen(g.done + g.left) + '</span></button>';
+      }).join('') + '</div>' : '<div class="empty" style="padding:20px 16px"><div class="big">まだ支払いがありません</div>納付書・請求書を撮ると、ここに並びます</div>';
     $('payKinds').querySelectorAll('[data-group]').forEach(function (b) {
       b.addEventListener('click', function () { openGroup(b.dataset.group); });
     });
@@ -5765,7 +5796,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
         '<button type="button" class="chip" data-pe="' + esc(p.id) + '" style="min-height:40px;font-size:15px">✏ 直す</button>' +
         (!isOpen && p.title !== '振込手数料' ? '<button type="button" class="chip" data-pf="' + esc(p.id) + '" style="min-height:40px;font-size:15px">＋ 手数料</button>' : '') +
         (isOpen ? '<button type="button" class="chip" data-pp2="' + esc(p.id) + '" style="min-height:40px;font-size:15px">✅ 払った</button>' : '') + '</span>';
-      return { date: dt(p), label: payName(p), sub: [isOpen ? '期限' : (p.place ? p.place + 'で' : ''), p.category || '', p.memo || ''].filter(Boolean).join(' ・ '), extra: btns, amount: Number(p.amount) || 0, attrs: ' data-pid="' + esc(p.id) + '" role="button" style="cursor:pointer"' };
+      return { date: dt(p), label: payName(p), sub: [isOpen ? '期限' : (p.place ? p.place + 'で' : ''), p.category || '', p.memo || ''].filter(Boolean).join(' ・ '), amount: Number(p.amount) || 0, attrs: ' data-pid="' + esc(p.id) + '" role="button" style="cursor:pointer"' };
     });
     var again = function () { openPaidList(k, isOpen ? cat : undefined); };
     var tot = l.reduce(function (s0, p) { return s0 + (Number(p.amount) || 0); }, 0);
@@ -5773,19 +5804,35 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       (isOpen && cats.length > 1 ? '<div class="chips" id="poCats" style="margin-bottom:8px">' + [''].concat(cats).map(function (c) {
         return '<button type="button" class="chip' + (c === cat ? ' on' : '') + '" data-poc="' + esc(c) + '">' + esc(c || '全部') + '</button>'; }).join('') + '</div>' : '') +
       (isOpen ? '<div class="kv"><span>未払いの合計 <span class="in-sub">' + l.length + '件</span></span><b>' + yen(tot) + '</b></div>' : '') +
-      '<div class="note" style="font-size:15px;margin-bottom:6px">' + (isOpen ? '期限' : '払った日') + 'の順です。右下は、そこまでの合計です。押すと詳しく見られます。</div>' +
+      '<div class="note" style="font-size:15px;margin-bottom:6px">' + (isOpen ? '期限' : '払った日') + 'の順です。金額の下は、そこまでの合計です。1行を押すと、詳しく見る・直す・' + (isOpen ? '払った' : '手数料を足す') + 'ができます。</div>' +
       (rows.length ? ledgerHtml(rows, 'sum') : '<div class="note" style="font-size:17px">ありません</div>') +
       '<button class="btn btn-tonal btn-block" id="plBack2" style="margin-top:10px">← 戻る</button>');
     bindLedger(again);
     $('sheet').querySelectorAll('[data-pid]').forEach(function (r) { r.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-pe],[data-pf],[data-pp2]'); pay.returnGroup = null; pay.editReturn = again;
-      if (b && b.dataset.pe) { var x = findPay(b.dataset.pe); if (x) openPayEdit(x); return; }
-      if (b && b.dataset.pf) return openFeeForm(b.dataset.pf);
-      if (b && b.dataset.pp2) return openPaidForm(b.dataset.pp2);
-      openPayDetail(r.dataset.pid);
+      pay.returnGroup = null; pay.editReturn = again;
+      openPayAct(r.dataset.pid, isOpen, again);
     }); });
     $('plBack2').addEventListener('click', isOpen && openPaidList.fromMenu ? closeSheet : openPmPaid);
     $('sheet').querySelectorAll('[data-poc]').forEach(function (b) { b.addEventListener('click', function () { openPaidList('open', b.dataset.poc); }); });
+  }
+  // 支払い1件の操作(詳しく見る・直す・払った・手数料)
+  function openPayAct(id, isOpen, back) {
+    var p = findPay(id); if (!p) return openPayDetail(id);
+    var kv = function (k, v) { return v ? '<div class="kv"><span>' + k + '</span><b>' + v + '</b></div>' : ''; };
+    openSheet('<div class="grip"></div><h2 style="word-break:break-word">' + payName(p) + '</h2>' +
+      kv('金額', yen(Number(p.amount) || 0)) + kv('期限', p.due ? esc(md(p.due)) : '') + kv('払った日', p.status === '済み' && p.paidDate ? esc(md(p.paidDate)) : '') +
+      kv('分類', esc(p.category || '')) + kv('払った所', esc(p.place || '')) + kv('メモ', esc(p.memo || '')) +
+      '<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">' +
+      (isOpen ? '<button class="btn btn-primary btn-block" id="paPaid">✅ 払った</button>' : '') +
+      '<button class="btn btn-tonal btn-block" id="paDetail">📄 詳しく見る</button>' +
+      '<div style="display:flex;gap:8px"><button class="btn btn-tonal" id="paEdit" style="flex:1">✏ 直す</button>' +
+      (!isOpen && p.title !== '振込手数料' ? '<button class="btn btn-tonal" id="paFee" style="flex:1">＋ 手数料</button>' : '') + '</div>' +
+      '<button class="btn btn-text btn-block" id="paBack">← 戻る</button></div>');
+    $('paBack').addEventListener('click', back);
+    $('paDetail').addEventListener('click', function () { openPayDetail(id); });
+    $('paEdit').addEventListener('click', function () { openPayEdit(p); });
+    if ($('paPaid')) $('paPaid').addEventListener('click', function () { openPaidForm(id); });
+    if ($('paFee')) $('paFee').addEventListener('click', function () { openFeeForm(id); });
   }
   function openPmPaid() {
     openSheet('<div class="grip"></div><h2>💰 払ったお金</h2><div class="card" style="margin-bottom:12px" id="pmPaidBox">' + $('payPaid').innerHTML + '</div>' +
