@@ -440,6 +440,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
 .g-sp { grid-template-columns: 36px minmax(0, 1fr); }
 .g-rk2 { grid-template-columns: 34px minmax(0, 1fr) 100px; }
 .g-w { grid-template-columns: minmax(0, 1fr) 104px; }
+.g-use { grid-template-columns: minmax(0, 1fr) 96px 56px; }
 .g-pt { grid-template-columns: minmax(0, 1fr) 112px; }
 .g-tr { grid-template-columns: 62px minmax(0, 1fr) 92px; }
 .tb-row .tbar { display: block; height: 5px; border-radius: 3px; background: var(--surface-2); margin-top: 3px; overflow: hidden; }
@@ -985,8 +986,8 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-02 18:30 版180';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
-  var EXPECT_SV = '窓口 版144';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
+  var APP_VERSION = '2026-12-08 11:00 版181';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
   var COLORS = ['blue', 'pink', 'purple', 'teal', 'amber', 'coral'];
@@ -8244,6 +8245,17 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       return;
     }
     openSheet('<div class="grip"></div><h2>🛠 管理人</h2><div class="loading"><div class="spinner"></div>読み込み中…</div>');
+    // 家ごとの「誰が・いつ開いたか」(名前・最後に開いた日・回数だけ)
+    var useHtml = function (u) {
+      var ns = Object.keys(u || {}).sort(function (a, b) { return (u[b].last || '') > (u[a].last || '') ? 1 : -1; });
+      if (!ns.length) return '<div class="note" style="margin:6px 0">👀 開いた記録はまだありません(版181から数えます)</div>';
+      var td = today().replace(/-/g, '/');
+      return '<div style="margin:8px 0 4px">' + thd('g-use', ['使う人', '最後に開いた', '>回数'], '', 'static') + ns.map(function (n) {
+        var x = u[n], d = String(x.last || ''), days = d ? Math.round((new Date(td) - new Date(d.slice(0, 10))) / 864e5) : 0;
+        return '<div class="tb-row g-use" style="cursor:default"><span class="tn">' + esc(n) + '</span>' + sat(d) .replace('</span>', (days >= 7 ? '<small style="display:block;margin:0;color:var(--danger)">' + days + '日前</small>' : '') + '</span>') +
+          '<span class="ta">' + (x.n || 0) + '<small>回</small></span></div>';
+      }).join('') + '</div></div>';
+    };
     centralApi('listHomes').then(function (r) {
       var olds = HOMES.filter(function (h) { return h.url && h.url !== CENTRAL; });
       openSheet('<div class="grip"></div><h2>🛠 管理人</h2>' +
@@ -8256,6 +8268,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
             (h.waiting ? '<div class="note" style="color:var(--on-warn)">⏳ 招待した人が、まだパスワードを決めていません</div>' : '') +
             (h.waiting && !h.name ? '<button class="btn btn-text" data-delh="' + i + '" style="min-height:44px;padding:0 4px;font-size:16px;color:var(--danger)">🗑 この家計簿を消す(まだ誰も使っていません)</button>'
               : '<button class="btn btn-text" data-delf="' + i + '" style="min-height:44px;padding:0 4px;font-size:16px;color:var(--danger)">🗑 この家計簿を消す(記録も全部消えます)</button>') +
+            useHtml(h.use) +
             '<div class="note">' + (h.ownKey ? 'この家だけの鍵' : '共通の鍵') + ' ・ 今日の読み取り ' + (h.usage || 0) + '回 / 目安 ' + (h.limit || '') + '回 ・ ' + esc(h.created) + ' 作成</div></div>';
         }).join('') : '<div class="note">まだありません</div>') +
         '<div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">' +
@@ -9420,7 +9433,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   else {
     refreshMembers().then(function () { if (ownerMissing()) openSetup(); });
     // 家の名前(Apps Script の HOME_NAME)が変わっていたら表示を合わせる
-    api('ping').then(function (res) {
+    api('ping', { person: state.owner }).then(function (res) {
       if (res.name && res.name !== HOME.name) { HOME.name = res.name; saveHomes(HOMES); setHomeLabel(); }
     }).catch(function () {});
     loadMonth(true);
