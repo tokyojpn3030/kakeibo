@@ -986,7 +986,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-08 11:00 版181';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-09 15:00 版182';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -2450,7 +2450,10 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       .catch(function (e) { $('ntBody').innerHTML = '<div class="error">' + esc(e.message) + '</div>' + (/不明な依頼/.test(e.message) ? '<div class="note">窓口(Apps Script)がまだ古い版です。新しいプログラムに入れ替えてデプロイしてください。</div>' : ''); });
   }
   function drawPlans() {
-    var t = today(), up = PL.list.filter(function (p) { return p.date >= t && !p.done; }), past = PL.list.filter(function (p) { return p.date < t || p.done; }).reverse();
+    var t = today(), hm = medNow();
+    // 今日の予定で時刻を過ぎたものは「終わった予定」へ
+    var over = function (p) { return p.done || p.date < t || (p.date === t && p.time && p.time < hm); };
+    var up = PL.list.filter(function (p) { return !over(p); }), past = PL.list.filter(over).reverse();
     var card = function (p) {
       var d = daysBetween(t, p.date), hot = d <= 1 && !p.done && d >= 0, when = p.done ? '✅ 済み' : d === 0 ? '今日' : d === 1 ? '明日' : d > 0 ? 'あと' + d + '日' : '';
       var nts = PLAN_NOTIFY.filter(function (x) { return p.notify.indexOf(x[0]) >= 0; }).map(function (x) { return x[1]; });
@@ -7414,7 +7417,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     m = m || medLoad();
     var t = today(), now = medNow(), hos = medKey(m.places.hospital);
     return MEDV.plans.filter(function (p) {
-      var d = medDays(p.date, t); if (d < 0 || d > 3) return false;
+      var d = medDays(p.date, t); if (d !== 0) return false;   // 受診日の夜12時まで。次の日からは出さない
       var txt = (p.title || '') + ' ' + (p.place || '');
       if (p.kind !== '病院・予約') return false;   // 受診と見なすのは「病院・予約」の予定だけ(仕事で行く診療所などは聞かない)
       var tk = medKey(txt); if (m.notVisit.some(function (k) { return k && tk.indexOf(k) >= 0; })) return false;
@@ -7556,8 +7559,9 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     if (vp) {
       var mark = function (k) { var m2 = medLoad(); m2.visits[vp.id] = Object.assign(m2.visits[vp.id] || {}, k); medSave(m2); };
       $('medBody').querySelectorAll('[data-mv]').forEach(function (b) { b.addEventListener('click', function () {
-        var k = b.dataset.mv, o = {}; o[k] = true; mark(o);
-        if (k === 'med') return $('medFileCam').click();
+        var k = b.dataset.mv, o = {}; o[k] = true;
+        if (k === 'med') { MEDV.pend = vp.id; return $('medFileCam').click(); }   // ✅ は登録できたときに付ける
+        mark(o);
         var m2 = medLoad();
         state.forcePurpose = { p: k === 'hos' ? '医療費' : '薬代', store: k === 'hos' ? (m2.places.hospital || vp.place || '') : (m2.places.pharmacy || ''), until: Date.now() + 15 * 60000 };
         go('capture'); $('fileInput').click();
@@ -7599,28 +7603,39 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   }
   function medRead(files, base) {
     files = [].concat(files);
-    var acc = base || null, i = 0, before = base ? base.meds.length : 0;
+    var acc = base || null, i = 0, before = base ? base.meds.length : 0, stop = false;
+    var CANCEL = '__cancel__';
     function loading() {
       var n = files.length > 1 ? '(' + (i + 1) + '/' + files.length + '枚目)' : '';
-      var html = '<div class="loading"><div class="spinner"></div>' + (base || i ? '次のページ' : 'お薬の説明書') + 'を読み取り中…' + n + '<br><span class="note">1枚 20〜40秒ほどかかります</span></div>';
+      var html = '<div class="loading"><div class="spinner"></div>' + (base || i ? '次のページ' : 'お薬の説明書') + 'を読み取り中…' + n + '<br><span class="note">1枚 20〜40秒ほどかかります</span>' +
+        '<button class="btn btn-tonal btn-block" id="medCancel" style="margin-top:16px">✖ キャンセル(読み取りをやめる)</button></div>';
       if (base) openSheet('<div class="grip"></div>' + html); else $('medBody').innerHTML = html;
+      $('medCancel').addEventListener('click', function () {
+        stop = true; MEDV.pend = null;
+        if (base) closeSheet(); else renderMed();
+        toast('読み取りをやめました(何も登録していません)');
+      });
     }
     function next() {
       if (i >= files.length) return Promise.resolve();
       loading();
       var url = URL.createObjectURL(files[i]);
       return shrinkImage(url, 2200).then(function (b64) {
+        if (stop) throw new Error(CANCEL);
         return api('analyzeMed', { image: b64, mimeType: 'image/jpeg' });
       }).then(function (res) {
-        URL.revokeObjectURL(url); acc = medMerge(acc, res.med); i++; return next();
+        URL.revokeObjectURL(url); if (stop) throw new Error(CANCEL);
+        acc = medMerge(acc, res.med); i++; return next();
       }, function (e) { URL.revokeObjectURL(url); throw e; });
     }
     next().then(function () {
+      if (stop) return;
       if (!base) renderMed();
       var added = acc.meds.length - before;
       if (files.length > 1 || base) toast(files.length + '枚読み取りました' + (added ? '(お薬 ' + added + '種類を足しました)' : '(新しいお薬はありませんでした。同じお薬は重ねません)'));
       medStart(acc, !!base);
     }).catch(function (e) {
+      if (stop || e.message === CANCEL) return;
       if (!base) renderMed();
       var msg = e.message;
       if (/不明な依頼/.test(msg)) msg = '窓口(Apps Script)がまだ古い版です。窓口を新しい版にしてください。';
@@ -7814,8 +7829,9 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       }
       // 初めての登録:飲む時刻のお知らせを、使う時刻だけONにする
       if (firstTime && !m2.slotsSet) MED_SLOTS.forEach(function (s) { m2.slots[s[0]].on = medUsed(m2, s[0]).length > 0; });
-      medSave(m2); closeSheet(); renderMed(); medCheckBanner();
-      toast('お薬を登録しました(' + list.length + '種類)');
+      if (MEDV.pend) { m2.visits[MEDV.pend] = Object.assign(m2.visits[MEDV.pend] || {}, { med: true }); MEDV.pend = null; }
+       medSave(m2); closeSheet(); renderMed(); medCheckBanner();
+       toast('お薬を登録しました(' + list.length + '種類)');
     });
   }
 
