@@ -994,7 +994,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-18 14:00 版184';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-18 14:10 版185';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -3545,6 +3545,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     openSheet('<div class="grip"></div>' +
       '<div style="display:flex;align-items:center;gap:12px">' + avatarHtml(r.person) +
       '<div><h2>' + esc(r.store || 'お店の名前なし') + '</h2><div class="meta" style="margin:0">' + esc(dayLabel(r.date)) + ' ・ ' + nm(r.person) + '</div></div></div>' +
+      (!G.get('funOff') && receiptHasFun(r) ? '<button class="btn btn-block" id="dtFun" style="margin-top:10px;background:var(--pink-bg);color:var(--pink-fg);border:2px solid var(--c4);font-weight:700">🎉 メッセージをもう一度見る</button>' : '') +
       (r.purpose ? '<div class="kv" style="margin-top:8px"><span>何の支払い</span><b>' + esc(r.purpose) + '</b></div>' : '') +
       (feat('pay') && isCardPay(r.payMethod) ? '<button class="btn btn-tonal btn-block" id="dtRules" style="margin-top:6px;order:2">📅 カードの締め日と引き落とし日を見る</button>' : '') +
       (r.payMethod ? '<div class="kv" style="margin-top:4px"><span>払い方</span><b>' + esc(r.payMethod) + (cardByLabel(r.payMethod) ? ' <button class="btn btn-text" id="dtCard" style="min-height:36px;padding:0 6px">💳 詳しく</button>' : '') + '</b></div>' : '') +
@@ -3555,7 +3556,6 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       '<div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">' +
       (feat('shun') ? shunHit((r.items || []).map(function (it) { return it.name; }).join(' ')).map(function (k) {
         return '<button class="btn btn-tonal btn-block" data-shun="' + k.k + '">' + k.icon + ' ' + esc(k.name) + 'の早見表を見る</button>'; }).join('') : '') +
-      (!G.get('funOff') && receiptHasFun(r) ? '<button class="btn btn-tonal btn-block" id="dtFun">🎉 メッセージをもう一度見る</button>' : '') +
       '<button class="btn btn-primary btn-block" id="dtEdit">✏ 編集する</button>' +
       '<button class="btn btn-tonal btn-block" id="dtClose">閉じる</button>' +
       '<button class="btn btn-danger btn-block" id="dtDelete">このレシートを削除</button></div>');
