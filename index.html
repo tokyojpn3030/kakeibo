@@ -994,7 +994,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-18 11:30 版183';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-18 14:00 版184';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -3555,6 +3555,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       '<div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">' +
       (feat('shun') ? shunHit((r.items || []).map(function (it) { return it.name; }).join(' ')).map(function (k) {
         return '<button class="btn btn-tonal btn-block" data-shun="' + k.k + '">' + k.icon + ' ' + esc(k.name) + 'の早見表を見る</button>'; }).join('') : '') +
+      (!G.get('funOff') && receiptHasFun(r) ? '<button class="btn btn-tonal btn-block" id="dtFun">🎉 メッセージをもう一度見る</button>' : '') +
       '<button class="btn btn-primary btn-block" id="dtEdit">✏ 編集する</button>' +
       '<button class="btn btn-tonal btn-block" id="dtClose">閉じる</button>' +
       '<button class="btn btn-danger btn-block" id="dtDelete">このレシートを削除</button></div>');
@@ -3566,6 +3567,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       var old = NT.data && NT.data.reviews.filter(function (x) { return x.receiptId === r.id && sameItem(x.item, it.name); })[0];
       openReview(old || { item: it.name, store: r.store, date: r.date, receiptId: r.id });
     }); });
+    if ($('dtFun')) $('dtFun').addEventListener('click', function () { celebrateReceipt(r); });
     $('dtEdit').addEventListener('click', function () { closeSheet(); startEdit(r); });
     $('sheet').querySelectorAll('[data-iv]').forEach(function (b) { b.addEventListener('click', function () { openItemInfo(r, +b.dataset.iv); }); });
     $('sheet').querySelectorAll('[data-shi]').forEach(function (b) { b.addEventListener('click', function () { openShunItem(b.dataset.shi, function () { openDetail(id); }); }); });
@@ -9471,6 +9473,11 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     [/誕生日|バースデー/, '🎂'], [/旅行|旅/, '✈️'], [/会議|打ち合わせ|ミーティング/, '💼'], [/電話|連絡/, '📞'], [/買い物/, '🛒'], [/ごみ|ゴミ/, '🗑️'], [/銀行|振込|支払/, '🏦'], [/食事|ランチ|ディナー|飲み/, '🍽️']];
   function planEmoji(p) { var t = String((p.title || '') + ' ' + (p.memo || '')); for (var i = 0; i < PLAN_MAP.length; i++) if (PLAN_MAP[i][0].test(t)) return PLAN_MAP[i][1]; return planIcon(p.kind); }
   var pickOne = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+  // そのレシートにメッセージがあるか(スイーツ・医療費・お米・お酒・パン・果物・お肉)
+  function receiptHasFun(d) {
+    var ns = (d.items || []).map(function (it) { return String(it.name || '').normalize('NFKC'); });
+    return /医療費/.test(d.purpose || '') || ns.some(function (n) { return SWEETS.test(n) || /米|ビール|酒|ワイン|チューハイ|ハイボール|パン|果物|りんご|みかん|バナナ|いちご|ぶどう|梨|柿|メロン|すいか|もも|肉|牛|豚|鶏|ステーキ|焼肉/.test(n); });
+  }
   // レシートを保存したとき
   function celebrateReceipt(d) {
     var sw = (d.items || []).filter(function (it) { return SWEETS.test(String(it.name || '').normalize('NFKC')); });
