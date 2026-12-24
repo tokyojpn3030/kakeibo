@@ -798,6 +798,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
         </div>
         <button class="btn btn-primary btn-block" id="payInput" style="min-height:60px;font-size:21px;margin:0 0 10px">＋ 支払い入力</button>
         <button class="error hidden" id="cpNotice" style="display:block;width:100%;text-align:left;font-size:17px;margin:0 0 12px;border:2px solid var(--danger);cursor:pointer"></button>
+        <button class="hidden" id="pmoNotice" style="display:block;width:100%;text-align:left;font-size:17px;margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px solid var(--c2);background:var(--surface);color:var(--text);cursor:pointer"></button>
         <div class="pm-menu">
           <button class="btn btn-tonal btn-block pm-btn" id="pmOpenList">📋 今月なにを払うのか見たい</button>
           <button class="btn btn-tonal btn-block pm-btn" id="pmOpenGroups">🏦 どの口座にいくら必要か知りたい</button>
@@ -994,7 +995,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-18 14:10 版185';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-24 16:30 版186';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -5060,6 +5061,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   function cpCard(name) { return creditCards().filter(function (x) { return cardLabel(x) === name || x.name === name; })[0] || null; }
   function cpUnconfirmed() { return cpList().filter(function (x) { return x.unconfirmed; }); }
   function renderCpNotice() {
+    renderMonthlyNotice();
     var n = cpUnconfirmed().length;
     if (!$('cpNotice')) return;
     $('cpNotice').innerHTML = n ? '⚠ 金額を確かめていないカード支払いが <b>' + n + '件</b> あります(押して確かめる)' : '';
@@ -5970,7 +5972,12 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       '<button class="btn btn-tonal btn-block" id="paDetail">📄 詳しく見る</button>' +
       '<div style="display:flex;gap:8px"><button class="btn btn-tonal" id="paEdit" style="flex:1">✏ 直す</button>' +
       (!isOpen && p.title !== '振込手数料' ? '<button class="btn btn-tonal" id="paFee" style="flex:1">＋ 手数料</button>' : '') + '</div>' +
+      (p.title !== '振込手数料' && p.status !== '天引き' ? '<button class="btn btn-tonal btn-block" id="paMonthly">🔁 これを毎月の支払いにする</button>' : '') +
       '<button class="btn btn-text btn-block" id="paBack">← 戻る</button></div>');
+    if ($('paMonthly')) $('paMonthly').addEventListener('click', function () {
+      var d = p.due || today();
+      openMonthlyForm({ title: p.title, amount: Number(p.amount) || '', day: Number(d.slice(8, 10)), category: p.category || '', start: shiftMonth(d.slice(0, 7), 1) }, function () { openPayAct(id, isOpen, back); });
+    });
     $('paBack').addEventListener('click', back);
     $('paDetail').addEventListener('click', function () { openPayDetail(id); });
     $('paEdit').addEventListener('click', function () { openPayEdit(p); });
@@ -6121,6 +6128,80 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       });
     });
   }
+  /* ---------- 🔁 毎月同じ金額・同じ日の支払い(自分で振り込む) ---------- */
+  function pmoList() { try { return JSON.parse(store.get('payMonthly') || '[]'); } catch (e) { return []; } }
+  function pmoSave(l) { store.set('payMonthly', JSON.stringify(l)); }
+  function pmoEnding() {   // 終わりが近い(最後の月まで1か月以内)
+    var nm = shiftMonth(thisMonth(), 1);
+    return pmoList().filter(function (x) { return !x.stop && x.last && x.last <= nm; });
+  }
+  function renderMonthlyNotice() {
+    var e = $('pmoNotice'); if (!e) return;
+    var l = pmoEnding();
+    e.innerHTML = l.length ? '💡 「' + esc(l[0].title) + '」の毎月の支払いは、' + Number(l[0].last.slice(0, 4)) + '年' + Number(l[0].last.slice(5, 7)) + '月分で終わります。続きを入れますか?(押す)' + (l.length > 1 ? '<br>ほかに ' + (l.length - 1) + '件あります' : '') : '';
+    show('pmoNotice', !!l.length);
+    e.onclick = function () { if (l[0]) openMonthlyEnd(l[0]); };
+  }
+  function openMonthlyEnd(x) {
+    openSheet('<div class="grip"></div><h2>🔁 毎月の支払いの続き</h2>' +
+      '<div class="kv"><span>支払いの名前</span><b>' + esc(x.title) + '</b></div><div class="kv"><span>金額</span><b>' + yen(x.amount) + '</b></div>' +
+      '<div class="kv"><span>毎月の振り込む日</span><b>' + x.day + '日</b></div><div class="kv"><span>入っている最後の月</span><b>' + Number(x.last.slice(0, 4)) + '年' + Number(x.last.slice(5, 7)) + '月分</b></div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">' +
+      '<button class="btn btn-primary btn-block" id="moMore">🔁 続きを入れる</button>' +
+      '<button class="btn btn-tonal btn-block" id="moStop">もう入れない(この支払いは終わり)</button>' +
+      '<button class="btn btn-text btn-block" id="moBack">← 戻る</button></div>');
+    $('moBack').addEventListener('click', closeSheet);
+    $('moMore').addEventListener('click', function () { openMonthlyForm({ title: x.title, amount: x.amount, day: x.day, category: x.category, start: shiftMonth(x.last, 1) }); });
+    $('moStop').addEventListener('click', function () {
+      pmoSave(pmoList().map(function (y) { return y.id === x.id ? Object.assign({}, y, { stop: true }) : y; }));
+      closeSheet(); renderMonthlyNotice(); toast('「' + x.title + '」の続きは入れません');
+    });
+  }
+  // v: { title, amount, day, category, start('YYYY-MM') }
+  function openMonthlyForm(v, back) {
+    v = Object.assign({ title: '', amount: '', day: '', category: '', start: shiftMonth(thisMonth(), 1) }, v || {});
+    var months = 12;
+    openSheet('<div class="grip"></div><h2>🔁 毎月同じ金額で入れる</h2>' +
+      '<div class="note" style="font-size:16px;margin-bottom:8px">同じ金額を、毎月同じ日に自分で振り込む支払いを、月ごとにまとめて入れます。払ったら、その月の分の「✅ 払った」を押してください。</div>' +
+      '<div class="field"><label for="moTitle">支払いの名前(振込先など)</label><input class="input" id="moTitle" value="' + esc(v.title) + '"></div>' +
+      '<div class="field"><label for="moAmt">金額(円)</label><input class="input" id="moAmt" type="number" inputmode="numeric" style="font-size:24px;font-weight:700" value="' + esc(String(v.amount || '')) + '"></div>' +
+      '<div style="display:flex;gap:10px"><div class="field" style="flex:1"><label for="moDay">毎月の日</label><input class="input" id="moDay" type="number" inputmode="numeric" min="1" max="31" placeholder="例:27" value="' + esc(String(v.day || '')) + '"></div>' +
+      '<div class="field" style="flex:1.4"><label for="moStart">始める月</label><input class="input" id="moStart" type="month" value="' + esc(v.start) + '"></div></div>' +
+      '<div class="rk-label">何か月分</div><div class="chips" id="moN">' + [6, 12, 24].map(function (n) { return '<button type="button" class="chip' + (n === months ? ' on' : '') + '" data-n="' + n + '">' + n + 'か月</button>'; }).join('') + '</div>' +
+      '<div id="moPrev" class="note" style="font-size:16px;margin:8px 0"></div>' +
+      '<div class="error hidden" id="moErr"></div>' +
+      '<div style="display:flex;flex-direction:column;gap:10px;margin-top:8px">' +
+      '<button class="btn btn-primary btn-block" id="moSave">入れる</button>' +
+      '<button class="btn btn-text btn-block" id="moBack">← 戻る</button></div>');
+    var dueOf = function (m, day) { var last = new Date(+m.slice(0, 4), +m.slice(5, 7), 0).getDate(); return m + '-' + ('0' + Math.min(day, last)).slice(-2); };
+    var prev = function () {
+      var st = $('moStart').value, day = Math.round(Number($('moDay').value) || 0), amt = Math.round(Number($('moAmt').value) || 0);
+      $('moPrev').textContent = st && day >= 1 && day <= 31 ? Number(st.slice(0, 4)) + '年' + Number(st.slice(5, 7)) + '月' + day + '日から、' + months + 'か月分(' + months + '件' + (amt ? '・合計 ' + yen(amt * months) : '') + ')を入れます' : '';
+    };
+    ['moStart', 'moDay', 'moAmt'].forEach(function (id) { $(id).addEventListener('input', prev); });
+    $('moN').querySelectorAll('.chip').forEach(function (b) { b.addEventListener('click', function () {
+      months = +b.dataset.n; $('moN').querySelectorAll('.chip').forEach(function (x) { x.classList.toggle('on', x === b); }); prev(); }); });
+    prev();
+    $('moBack').addEventListener('click', back || closeSheet);
+    $('moSave').addEventListener('click', function () {
+      var title = $('moTitle').value.trim(), amt = Math.round(Number($('moAmt').value) || 0), day = Math.round(Number($('moDay').value) || 0), st = $('moStart').value;
+      var err = function (m) { $('moErr').textContent = m; show('moErr', true); };
+      if (!title) return err('支払いの名前を入れてください');
+      if (amt <= 0) return err('金額を入れてください');
+      if (day < 1 || day > 31) return err('毎月の振り込む日を 1〜31 で入れてください');
+      if (!st) return err('始める月を選んでください');
+      var rows = [], m = st;
+      for (var i = 0; i < months; i++) { rows.push({ label: Number(m.slice(0, 4)) + '年' + Number(m.slice(5, 7)) + '月分', due: dueOf(m, day), amount: amt, status: 'これから', paidDate: '' }); if (i < months - 1) m = shiftMonth(m, 1); }
+      var b = this; b.disabled = true; b.textContent = '入れています…';
+      api('savePayments', { person: state.owner, title: title, annual: amt * months, category: v.category || '', rows: rows }).then(function () {
+        var l = pmoList().filter(function (x) { return x.title !== title; });
+        l.push({ id: String(Date.now()), title: title, amount: amt, day: day, category: v.category || '', last: m, stop: false });
+        pmoSave(l);
+        toast('「' + title + '」を ' + months + 'か月分 入れました');
+        closeSheet(); payView('main'); renderMonthlyNotice(); return loadPayments(true);
+      }).catch(function (e) { b.disabled = false; b.textContent = '入れる'; err(e.message); });
+    });
+  }
   function openPayInput() {
     openSheet('<div class="grip"></div><h2>＋ 支払い入力</h2>' +
       '<div class="meta" style="font-size:17px">どんな支払いですか?</div>' +
@@ -6129,8 +6210,10 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       '<button class="btn btn-tonal btn-block" id="piAlbum" style="min-height:52px">🖼 アルバムの写真から選ぶ</button>' +
       (feat('pay') ? '<button class="btn btn-tonal btn-block" id="piCard" style="min-height:60px;font-size:19px;flex-direction:column;line-height:1.35">💳 カードで払った<br><span style="font-size:14px;font-weight:400">スマホ代・Claude 代・ネットの買い物など</span></button>' : '') +
       '<button class="btn btn-tonal btn-block" id="piManual" style="min-height:60px;font-size:19px;flex-direction:column;line-height:1.35">✍ 手で入れる<br><span style="font-size:14px;font-weight:400">税金・保険料・振込・現金など</span></button>' +
+      '<button class="btn btn-tonal btn-block" id="piMonthly" style="min-height:60px;font-size:19px;flex-direction:column;line-height:1.35">🔁 毎月同じ金額で入れる<br><span style="font-size:14px;font-weight:400">毎月同じ日に、同じ金額を振り込む支払い</span></button>' +
       '<button class="btn btn-text btn-block" id="piBack">やめる</button></div>');
     $('piBack').addEventListener('click', closeSheet);
+    $('piMonthly').addEventListener('click', function () { openMonthlyForm({}, openPayInput); });
     $('piScan').addEventListener('click', function () { closeSheet(); $('payScan').click(); });
     $('piAlbum').addEventListener('click', function () { closeSheet(); $('payAlbum').click(); });
     if ($('piCard')) $('piCard').addEventListener('click', function () { openCardPay({}); });
@@ -6413,6 +6496,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
           (p.title !== '振込手数料' ? '<button class="btn btn-primary btn-block" id="pdFee">＋ 振込手数料を足す</button>' : '') +
           '<button class="btn btn-tonal btn-block" id="pdUnpaid">↩ まだ払っていないに戻す</button>' : '') +
       (p.status !== '済み' ? '<button class="btn btn-tonal btn-block" id="pdEdit">✏ 直す</button>' : '') +
+      (p.title !== '振込手数料' && p.status !== '天引き' ? '<button class="btn btn-tonal btn-block" id="pdMonthly">🔁 これを毎月の支払いにする</button>' : '') +
       '<button class="btn btn-danger btn-block" id="pdDel">🗑 この支払いを削除</button>' +
       (sameGroup(p).length > 1 ? '<button class="btn btn-danger btn-block" id="pdDelAll">🗑 同じ納付書の ' + sameGroup(p).length + '件をまとめて削除</button>' : '') +
       '<button class="btn btn-text btn-block" id="pdClose">' + (pay.returnGroup ? '← 内訳に戻る' : '閉じる') + '</button></div>');
@@ -6428,6 +6512,10 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     if ($('pdGcal')) $('pdGcal').addEventListener('click', function () { window.open(gcalUrl(p), '_blank'); });
     if ($('pdIcs')) $('pdIcs').addEventListener('click', function () { downloadIcs(p); });
     $('pdEdit').addEventListener('click', function () { openPayEdit(p, true); });
+    if ($('pdMonthly')) $('pdMonthly').addEventListener('click', function () {
+      var d = p.due || today();
+      openMonthlyForm({ title: p.title, amount: Number(p.amount) || '', day: Number(d.slice(8, 10)), category: p.category || '', start: shiftMonth(d.slice(0, 7), 1) }, function () { openPayDetail(id); });
+    });
     if ($('pdDelAll')) $('pdDelAll').addEventListener('click', function () {
       var g = sameGroup(p);
       if (!confirm('「' + p.title + '」の ' + g.length + '件(天引きの分も含む)をまとめて削除しますか?(30日間はゴミ箱から戻せます)')) return;
