@@ -995,7 +995,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-25 13:50 版188';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-25 14:00 版189';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -4727,8 +4727,8 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       };
       body = '<div style="position:relative;width:100%;aspect-ratio:1/1;max-width:420px;margin:0 auto 8px;background:var(--surface-2,#f4f4f6);border-radius:16px;overflow:hidden">' +
         '<div style="position:absolute;left:50%;top:4%;bottom:4%;border-left:2px dashed var(--line)"></div><div style="position:absolute;top:50%;left:4%;right:4%;border-top:2px dashed var(--line)"></div>' +
-        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700">▲ ' + esc(K.y[1]) + '</div>' +
-        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700">▼ ' + esc(K.y[0]) + '</div>' +
+        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700;z-index:1"><span style="background:var(--surface);color:var(--text);padding:0 6px;border-radius:6px;border:1px solid var(--line)">▲ ' + esc(K.y[1]) + '</span></div>' +
+        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700;z-index:1"><span style="background:var(--surface);color:var(--text);padding:0 6px;border-radius:6px;border:1px solid var(--line)">▼ ' + esc(K.y[0]) + '</span></div>' +
         mxBack(K, 13) +
         '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:64px;opacity:.15">' + K.icon + '</div>' +
         K.list.map(function (it, i) {
@@ -4771,7 +4771,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     var lab = 'position:absolute;top:50%;transform:translateY(calc(-100% - 3px));font-size:' + fs + 'px;font-weight:700;padding:0 5px;border-radius:6px;background:var(--surface);color:var(--text);z-index:1;max-width:34%';
     return Q.map(function (q) { return '<div style="position:absolute;' + q[0] + ';width:50%;height:50%;background:' + q[1] + '"></div>'; }).join('') +
       Q.map(function (q) { return '<div style="position:absolute;' + q[4] + ';max-width:44%;font-size:' + (fs - 2) + 'px;font-weight:700;color:' + q[2] + ';line-height:1.25;pointer-events:none">' + esc(q[3]) + '</div>'; }).join('') +
-      '<div style="' + lab + ';left:2%">◀ ' + esc(K.x[0]) + '</div><div style="' + lab + ';right:2%;text-align:right">' + esc(K.x[1]) + ' ▶</div>';
+      '<div style="' + lab + ';left:2%;color:#2E7D32;border:2px solid #2E7D32">◀ ' + esc(K.x[0]) + '</div><div style="' + lab + ';right:2%;text-align:right;color:#C25100;border:2px solid #C25100">' + esc(K.x[1]) + ' ▶</div>';
   }
   // 🔍 早見表を画面いっぱいに(名前つき)
   function openMxBig(K, pos, sel) {
@@ -4785,8 +4785,8 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
         '<button class="btn btn-tonal" id="mxClose" style="min-height:44px;padding:0 16px">✖ 閉じる</button></div>' +
         '<div style="position:relative;flex:1;min-height:0;background:var(--surface-2,#f4f4f6);border-radius:16px;overflow:hidden">' +
         '<div style="position:absolute;left:50%;top:4%;bottom:4%;border-left:2px dashed var(--line)"></div><div style="position:absolute;top:50%;left:4%;right:4%;border-top:2px dashed var(--line)"></div>' +
-        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700">▲ ' + esc(K.y[1]) + '</div>' +
-        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700">▼ ' + esc(K.y[0]) + '</div>' +
+        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700;z-index:1"><span style="background:var(--surface);color:var(--text);padding:0 6px;border-radius:6px;border:1px solid var(--line)">▲ ' + esc(K.y[1]) + '</span></div>' +
+        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700;z-index:1"><span style="background:var(--surface);color:var(--text);padding:0 6px;border-radius:6px;border:1px solid var(--line)">▼ ' + esc(K.y[0]) + '</span></div>' +
         mxBack(K, 15) +
         K.list.map(function (x, i) {
           var on = i === sel, L = 12 + pos[i][0] * 7.6, T = 11 + (10 - pos[i][1]) * 6.9;
