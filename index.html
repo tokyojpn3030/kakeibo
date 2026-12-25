@@ -997,7 +997,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-25 21:50 版194';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-25 22:10 版195';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -4774,8 +4774,6 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       };
       body = '<div class="mx-area" style="position:relative;width:100%;aspect-ratio:1/1;max-width:420px;margin:0 auto 8px;background:var(--surface-2,#f4f4f6);border-radius:16px;overflow:hidden">' +
         '<div style="position:absolute;left:50%;top:4%;bottom:4%;border-left:2px dashed var(--line)"></div><div style="position:absolute;top:50%;left:4%;right:4%;border-top:2px dashed var(--line)"></div>' +
-        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700;z-index:1"><span style="color:var(--text)">▲ ' + esc(K.y[1]) + '</span></div>' +
-        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700;z-index:1"><span style="color:var(--text)">▼ ' + esc(K.y[0]) + '</span></div>' +
         mxBack(K, 13, pos) +
         '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:64px;opacity:.15">' + K.icon + '</div>' +
         K.list.map(dot).join('') + '</div>' +
@@ -4819,7 +4817,14 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       ['right:0;bottom:0', 'rgba(123,31,162,.12)', '#6A1B9A', K.x[1] + '・' + K.y[0], 'right:3%;bottom:7%;text-align:right']];
     var lab = 'position:absolute;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;font-size:' + fs + 'px;font-weight:700;letter-spacing:1px;z-index:1;max-height:70%;line-height:1.1';
     return Q.map(function (q) { return '<div style="position:absolute;' + q[0] + ';width:50%;height:50%;background:' + q[1] + '"></div>'; }).join('') +
-      Q.map(function (q) { return '<div style="position:absolute;' + q[4] + ';max-width:44%;font-size:' + (fs - 2) + 'px;font-weight:700;color:' + q[2] + ';line-height:1.25;pointer-events:none">' + esc(q[3]) + '</div>'; }).join('') +
+      // 上の段・下の段:左のエリアの真ん中に左の言葉、表の真ん中に縦の言葉、右のエリアの真ん中に右の言葉
+      [[true, '#2E7D32', '#C25100', '▲ ' + K.y[1]], [false, '#1565C0', '#6A1B9A', '▼ ' + K.y[0]]].map(function (r) {
+        var cell = 'flex:1;min-width:0;text-align:center;font-size:' + (fs - 1) + 'px;font-weight:700;line-height:1.2';
+        return '<div class="mx-row" style="position:absolute;' + (r[0] ? 'top:1.5%' : 'bottom:1.5%') + ';left:6%;right:6%;display:flex;align-items:center;gap:6px;z-index:1;pointer-events:none">' +
+          '<span style="' + cell + ';color:' + r[1] + '">' + esc(K.x[0]) + '</span>' +
+          '<span style="flex:none;font-size:' + fs + 'px;font-weight:700;color:var(--text);white-space:nowrap">' + esc(r[3]) + '</span>' +
+          '<span style="' + cell + ';color:' + r[2] + '">' + esc(K.x[1]) + '</span></div>';
+      }).join('') +
       '<div class="mx-ax" style="' + lab + ';left:3px;color:#2E7D32">◀ ' + esc(K.x[0]) + '</div><div class="mx-ax" style="' + lab + ';right:3px;color:#C25100">▶ ' + esc(K.x[1]) + '</div>';
   }
   // 名前の札を置く:まずその場所の真ん中、重なるときは上下、それでもだめなら左右(となりと1文字あける)
@@ -4829,6 +4834,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     var ov = function (r, t) { var w = Math.min(r.x + r.w, t.x + t.w) - Math.max(r.x, t.x), h = Math.min(r.y + r.h, t.y + t.h) - Math.max(r.y, t.y); return w > 0 && h > 0 ? w * h : 0; };
     var hit = function (r) { return taken.reduce(function (n, t) { return n + ov(r, t); }, 0); };
     var x0 = 2, x1 = W - 2;   // 左右の縦書きの言葉より内側に置く
+    area.querySelectorAll('.mx-row').forEach(function (e) { var r = e.getBoundingClientRect(); taken.push({ x: r.left - ar.left, y: r.top - ar.top - 2, w: r.width, h: r.height + 4 }); });
     area.querySelectorAll('.mx-ax').forEach(function (e) { var r = e.getBoundingClientRect(), x = r.left - ar.left; if (x < W / 2) x0 = Math.max(x0, x + r.width + 3); else x1 = Math.min(x1, x - 3); });
     area.querySelectorAll('.mx-lab').forEach(function (lb) {
       var cx = +lb.dataset.l / 100 * W, cy = +lb.dataset.t / 100 * H, w = lb.offsetWidth, h = lb.offsetHeight, g = parseFloat(getComputedStyle(lb).fontSize) || 12;
@@ -4858,8 +4864,6 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
         '<button class="btn btn-tonal" id="mxClose" style="min-height:44px;padding:0 16px">✖ 閉じる</button></div>' +
         '<div class="mx-area" style="position:relative;flex:1;min-height:0;background:var(--surface-2,#f4f4f6);border-radius:16px;overflow:hidden">' +
         '<div style="position:absolute;left:50%;top:4%;bottom:4%;border-left:2px dashed var(--line)"></div><div style="position:absolute;top:50%;left:4%;right:4%;border-top:2px dashed var(--line)"></div>' +
-        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700;z-index:1"><span style="color:var(--text)">▲ ' + esc(K.y[1]) + '</span></div>' +
-        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700;z-index:1"><span style="color:var(--text)">▼ ' + esc(K.y[0]) + '</span></div>' +
         mxBack(K, 15, pos) +
         K.list.map(function (x, i) {
           var on = i === sel, L = 12 + pos[i][0] * 7.6, T = 11 + (10 - pos[i][1]) * 6.9;
