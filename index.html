@@ -1001,7 +1001,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-25 22:40 版196';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-25 22:30 版197';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -4799,7 +4799,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       });
       var dot = function (it, i) {
         var on = i === sel, c = mxColor(pos[i]);
-        return '<button type="button" class="mx-lab" data-si="' + i + '" data-l="' + (12 + pos[i][0] * 7.6) + '" data-t="' + (11 + (10 - pos[i][1]) * 6.9) + '" aria-label="' + esc(it[0]) + '" style="position:absolute;left:0;top:0;visibility:hidden;font:inherit;font-size:12px;font-weight:700;line-height:1.25;padding:0 4px;border-radius:6px;white-space:nowrap;cursor:pointer;z-index:' + (on ? 3 : 2) + ';border:none;background:' + (on ? c : 'transparent') + ';color:' + (on ? '#fff' : c) + '">' + esc(Array.from(it[0]).slice(0, 2).join('')) + '</button>';
+        return '<button type="button" class="mx-lab" data-si="' + i + '" data-q="' + (pos[i][0] >= 5 ? 'r' : 'l') + (pos[i][1] >= 5 ? 't' : 'b') + '" data-l="' + (12 + pos[i][0] * 7.6) + '" data-t="' + (11 + (10 - pos[i][1]) * 6.9) + '" aria-label="' + esc(it[0]) + '" style="position:absolute;left:0;top:0;visibility:hidden;font:inherit;font-size:12px;font-weight:700;line-height:1.25;padding:0 4px;border-radius:6px;white-space:nowrap;cursor:pointer;z-index:' + (on ? 3 : 2) + ';border:none;background:' + (on ? c : 'transparent') + ';color:' + (on ? '#fff' : c) + '">' + esc(Array.from(it[0]).slice(0, 2).join('')) + '</button>';
       };
       body = '<div class="mx-area" style="position:relative;width:100%;aspect-ratio:1/1;max-width:420px;margin:0 auto 8px;background:var(--surface-2,#f4f4f6);border-radius:16px;overflow:hidden">' +
         '<div style="position:absolute;left:50%;top:4%;bottom:4%;border-left:2px dashed var(--line)"></div><div style="position:absolute;top:50%;left:4%;right:4%;border-top:2px dashed var(--line)"></div>' +
@@ -4863,17 +4863,23 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     var ov = function (r, t) { var w = Math.min(r.x + r.w, t.x + t.w) - Math.max(r.x, t.x), h = Math.min(r.y + r.h, t.y + t.h) - Math.max(r.y, t.y); return w > 0 && h > 0 ? w * h : 0; };
     var hit = function (r) { return taken.reduce(function (n, t) { return n + ov(r, t); }, 0); };
     var x0 = 2, x1 = W - 2;   // 左右の縦書きの言葉より内側に置く
-    area.querySelectorAll('.mx-row').forEach(function (e) { var r = e.getBoundingClientRect(); taken.push({ x: r.left - ar.left, y: r.top - ar.top - 2, w: r.width, h: r.height + 4 }); });
+    var yTop = 2, yBot = H - 2;
+    area.querySelectorAll('.mx-row').forEach(function (e) { var r = e.getBoundingClientRect(), y = r.top - ar.top; if (y < H / 2) yTop = Math.max(yTop, y + r.height + 2); else yBot = Math.min(yBot, y - 2); });
     area.querySelectorAll('.mx-ax').forEach(function (e) { var r = e.getBoundingClientRect(), x = r.left - ar.left; if (x < W / 2) x0 = Math.max(x0, x + r.width + 3); else x1 = Math.min(x1, x - 3); });
     area.querySelectorAll('.mx-lab').forEach(function (lb) {
       var cx = +lb.dataset.l / 100 * W, cy = +lb.dataset.t / 100 * H, w = lb.offsetWidth, h = lb.offsetHeight, g = parseFloat(getComputedStyle(lb).fontSize) || 12;
+      // その品種のエリア(右上・左上・右下・左下)の中だけに置く
+      var q = lb.dataset.q || '', qx0 = q[0] === 'r' ? W / 2 + 4 : x0, qx1 = q[0] === 'r' ? x1 : W / 2 - 4, qy0 = q[1] === 't' ? yTop : H / 2 + 4, qy1 = q[1] === 't' ? H / 2 - 4 : yBot;
+      if (w > qx1 - qx0) { lb.style.whiteSpace = 'normal'; lb.style.maxWidth = (qx1 - qx0) + 'px'; lb.style.textAlign = 'left'; w = lb.offsetWidth; h = lb.offsetHeight; }   // エリアより長い名前は2行に
       var cand = [[cx - w / 2, cy - h / 2]];
       for (var k = 1; k <= 4; k++) cand.push([cx - w / 2, cy - h / 2 + k * (h + 2)], [cx - w / 2, cy - h / 2 - k * (h + 2)]);
       var mid = { x: cx - w / 2 - g / 2, y: cy - h / 2, w: w + g, h: h };
       taken.forEach(function (t) { if (ov(mid, t)) { cand.push([t.x + t.w + g / 2, cy - h / 2], [t.x - w - g / 2, cy - h / 2]); } });
+      // 近くに空きが無いときのために、エリアの中を1段ずつ全部ためす
+      for (var yy = qy0; yy + h <= qy1; yy += h + 2) [cx - w / 2, qx0, qx1 - w, (qx0 + qx1 - w) / 2].forEach(function (xx) { cand.push([xx, yy]); });
       var best = null;
       cand.forEach(function (c) {
-        var r = { x: Math.max(x0, Math.min(x1 - w, c[0])), y: Math.max(2, Math.min(H - h - 2, c[1])), w: w, h: h };
+        var r = { x: Math.max(qx0, Math.min(qx1 - w, c[0])), y: Math.max(qy0, Math.min(qy1 - h, c[1])), w: w, h: h };
         var dist = Math.abs(r.x + w / 2 - cx) * 2 + Math.abs(r.y + h / 2 - cy) * 0.3;   // 左右へのずれは重く、上下は軽く
         var sc = hit({ x: r.x - g / 2, y: r.y, w: r.w + g, h: r.h }) * 3 + dist; if (!best || sc < best.sc - 0.5) best = { r: r, sc: sc };
       });
@@ -4896,7 +4902,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
         mxBack(K, 15, pos) +
         K.list.map(function (x, i) {
           var on = i === sel, L = 12 + pos[i][0] * 7.6, T = 11 + (10 - pos[i][1]) * 6.9;
-          return '<button type="button" data-mx="' + i + '" data-l="' + L + '" data-t="' + T + '" class="mx-lab" style="position:absolute;left:0;top:0;visibility:hidden;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:8px;cursor:pointer;z-index:2;background:' + (on ? mxColor(pos[i]) : 'transparent') + ';color:' + (on ? '#fff' : mxColor(pos[i])) + ';border:none">' + esc(x[0]) + '</button>';
+          return '<button type="button" data-mx="' + i + '" data-q="' + (pos[i][0] >= 5 ? 'r' : 'l') + (pos[i][1] >= 5 ? 't' : 'b') + '" data-l="' + L + '" data-t="' + T + '" class="mx-lab" style="position:absolute;left:0;top:0;visibility:hidden;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:8px;cursor:pointer;z-index:2;background:' + (on ? mxColor(pos[i]) : 'transparent') + ';color:' + (on ? '#fff' : mxColor(pos[i])) + ';border:none">' + esc(x[0]) + '</button>';
         }).join('') + '</div>' +
         '<div style="min-height:92px;max-height:30vh;overflow:auto;margin-top:8px;font-size:17px">' + (it ?
           '<b style="font-size:19px">' + esc(it[0]) + '</b><div style="margin:2px 0">' + esc(it[4]) + '</div><div style="font-size:15px;color:var(--text-2)">旬:' + esc(it[3]) + (it[5] ? ' ・ 皮ごと:' + esc(it[5]) + ' ・ 種:' + esc(it[6]) : '') + '</div>'
