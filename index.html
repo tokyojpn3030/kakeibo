@@ -995,7 +995,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-25 14:00 版189';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-25 14:30 版190';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -4723,18 +4723,18 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       });
       var dot = function (it, i) {
         var on = i === sel;
-        return '<button type="button" data-si="' + i + '" aria-label="' + esc(it[0]) + '" style="position:absolute;left:calc(' + (12 + pos[i][0] * 7.6) + '% - 16px);top:calc(' + (11 + (10 - pos[i][1]) * 6.9) + '% - 16px);width:32px;height:32px;border-radius:50%;border:2px solid ' + (on ? 'var(--text)' : 'transparent') + ';background:' + (on ? 'var(--primary)' : 'var(--primary-soft)') + ';color:' + (on ? '#fff' : 'var(--on-primary-soft)') + ';font:inherit;font-size:14px;font-weight:700;padding:0;cursor:pointer;z-index:' + (on ? 3 : 2) + '">' + (i + 1) + '</button>';
+        return '<button type="button" data-si="' + i + '" aria-label="' + esc(it[0]) + '" style="position:absolute;left:calc(' + (12 + pos[i][0] * 7.6) + '% - 16px);top:calc(' + (11 + (10 - pos[i][1]) * 6.9) + '% - 16px);width:32px;height:32px;border-radius:50%;border:2px solid ' + mxColor(pos[i]) + ';background:' + (on ? mxColor(pos[i]) : 'var(--surface)') + ';color:' + (on ? '#fff' : mxColor(pos[i])) + ';font:inherit;font-size:14px;font-weight:700;padding:0;cursor:pointer;z-index:' + (on ? 3 : 2) + '">' + (i + 1) + '</button>';
       };
-      body = '<div style="position:relative;width:100%;aspect-ratio:1/1;max-width:420px;margin:0 auto 8px;background:var(--surface-2,#f4f4f6);border-radius:16px;overflow:hidden">' +
+      body = '<button class="btn btn-tonal btn-block" id="shBig" style="margin-bottom:8px">🔍 大きく見る(名前つき)</button>' +
+        '<div style="position:relative;width:100%;aspect-ratio:1/1;max-width:420px;margin:0 auto 8px;background:var(--surface-2,#f4f4f6);border-radius:16px;overflow:hidden">' +
         '<div style="position:absolute;left:50%;top:4%;bottom:4%;border-left:2px dashed var(--line)"></div><div style="position:absolute;top:50%;left:4%;right:4%;border-top:2px dashed var(--line)"></div>' +
-        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700;z-index:1"><span style="background:var(--surface);color:var(--text);padding:0 6px;border-radius:6px;border:1px solid var(--line)">▲ ' + esc(K.y[1]) + '</span></div>' +
-        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700;z-index:1"><span style="background:var(--surface);color:var(--text);padding:0 6px;border-radius:6px;border:1px solid var(--line)">▼ ' + esc(K.y[0]) + '</span></div>' +
-        mxBack(K, 13) +
+        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700;z-index:1"><span style="color:var(--text)">▲ ' + esc(K.y[1]) + '</span></div>' +
+        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:13px;font-weight:700;z-index:1"><span style="color:var(--text)">▼ ' + esc(K.y[0]) + '</span></div>' +
+        mxBack(K, 13, pos) +
         '<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:64px;opacity:.15">' + K.icon + '</div>' +
         K.list.map(function (it, i) {
-          return '<div style="position:absolute;left:' + (12 + pos[i][0] * 7.6) + '%;top:calc(' + (11 + (10 - pos[i][1]) * 6.9) + '% + 15px);transform:translateX(-50%);font-size:11px;font-weight:700;line-height:1.2;padding:0 3px;border-radius:5px;background:var(--surface);color:var(--text);white-space:nowrap;pointer-events:none;z-index:1">' + esc(Array.from(it[0]).slice(0, 2).join('')) + '</div>';
+          return '<div style="position:absolute;left:' + (12 + pos[i][0] * 7.6) + '%;top:calc(' + (11 + (10 - pos[i][1]) * 6.9) + '% + 15px);transform:translateX(-50%);font-size:11px;font-weight:700;line-height:1.2;padding:0 3px;border-radius:5px;background:var(--surface);color:' + mxColor(pos[i]) + ';white-space:nowrap;pointer-events:none;z-index:1">' + esc(Array.from(it[0]).slice(0, 2).join('')) + '</div>';
         }).join('') + K.list.map(dot).join('') + '</div>' +
-        '<button class="btn btn-tonal btn-block" id="shBig" style="margin-bottom:8px">🔍 大きく見る(名前つき)</button>' +
         '<div class="note" style="font-size:14px;margin-bottom:8px">番号を押すと説明が出ます。味や食感は目安です(産地・時期・熟れ具合で変わります)。</div>' +
         (sel >= 0 ? (function (it) {
           return '<div class="card" style="margin-bottom:10px;padding:12px 14px;border:2px solid var(--primary)"><div style="font-size:20px;font-weight:700">' + (sel + 1) + '. ' + esc(it[0]) + '</div>' +
@@ -4763,7 +4763,11 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     }
   }
   // 早見表の4つのエリア(薄い色と名前)と、横の言葉(真ん中の高さの左右)
-  function mxBack(K, fs) {
+  // その場所(エリア)の濃い色:左上=緑、右上=オレンジ、左下=青、右下=ピンク
+  function mxColor(p) { return p[1] >= 5 ? (p[0] >= 5 ? '#C25100' : '#2E7D32') : (p[0] >= 5 ? '#AD1457' : '#1565C0'); }
+  function mxBack(K, fs, pos) {
+    // 横の言葉の近くに番号があるときは、言葉を線の下にずらす
+    var near = function (left) { return (pos || []).some(function (p) { return (left ? p[0] <= 2 : p[0] >= 8) && p[1] >= 3.8 && p[1] <= 7.5; }); };
     var Q = [['left:0;top:0', 'rgba(76,175,80,.13)', '#2E7D32', K.x[0] + '・' + K.y[1], 'left:3%;top:7%'],
       ['right:0;top:0', 'rgba(255,152,0,.14)', '#C25100', K.x[1] + '・' + K.y[1], 'right:3%;top:7%;text-align:right'],
       ['left:0;bottom:0', 'rgba(33,150,243,.12)', '#1565C0', K.x[0] + '・' + K.y[0], 'left:3%;bottom:7%'],
@@ -4771,7 +4775,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     var lab = 'position:absolute;top:50%;transform:translateY(calc(-100% - 3px));font-size:' + fs + 'px;font-weight:700;padding:0 5px;border-radius:6px;background:var(--surface);color:var(--text);z-index:1;max-width:34%';
     return Q.map(function (q) { return '<div style="position:absolute;' + q[0] + ';width:50%;height:50%;background:' + q[1] + '"></div>'; }).join('') +
       Q.map(function (q) { return '<div style="position:absolute;' + q[4] + ';max-width:44%;font-size:' + (fs - 2) + 'px;font-weight:700;color:' + q[2] + ';line-height:1.25;pointer-events:none">' + esc(q[3]) + '</div>'; }).join('') +
-      '<div style="' + lab + ';left:2%;color:#2E7D32;border:2px solid #2E7D32">◀ ' + esc(K.x[0]) + '</div><div style="' + lab + ';right:2%;text-align:right;color:#C25100;border:2px solid #C25100">' + esc(K.x[1]) + ' ▶</div>';
+      '<div style="' + lab + ';left:2%;color:#2E7D32;border:2px solid #2E7D32' + (near(true) ? ';transform:translateY(5px)' : '') + '">◀ ' + esc(K.x[0]) + '</div><div style="' + lab + ';right:2%;text-align:right;color:#C25100;border:2px solid #C25100' + (near(false) ? ';transform:translateY(5px)' : '') + '">' + esc(K.x[1]) + ' ▶</div>';
   }
   // 🔍 早見表を画面いっぱいに(名前つき)
   function openMxBig(K, pos, sel) {
@@ -4785,13 +4789,13 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
         '<button class="btn btn-tonal" id="mxClose" style="min-height:44px;padding:0 16px">✖ 閉じる</button></div>' +
         '<div style="position:relative;flex:1;min-height:0;background:var(--surface-2,#f4f4f6);border-radius:16px;overflow:hidden">' +
         '<div style="position:absolute;left:50%;top:4%;bottom:4%;border-left:2px dashed var(--line)"></div><div style="position:absolute;top:50%;left:4%;right:4%;border-top:2px dashed var(--line)"></div>' +
-        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700;z-index:1"><span style="background:var(--surface);color:var(--text);padding:0 6px;border-radius:6px;border:1px solid var(--line)">▲ ' + esc(K.y[1]) + '</span></div>' +
-        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700;z-index:1"><span style="background:var(--surface);color:var(--text);padding:0 6px;border-radius:6px;border:1px solid var(--line)">▼ ' + esc(K.y[0]) + '</span></div>' +
-        mxBack(K, 15) +
+        '<div style="position:absolute;top:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700;z-index:1"><span style="color:var(--text)">▲ ' + esc(K.y[1]) + '</span></div>' +
+        '<div style="position:absolute;bottom:1%;left:0;right:0;text-align:center;font-size:15px;font-weight:700;z-index:1"><span style="color:var(--text)">▼ ' + esc(K.y[0]) + '</span></div>' +
+        mxBack(K, 15, pos) +
         K.list.map(function (x, i) {
           var on = i === sel, L = 12 + pos[i][0] * 7.6, T = 11 + (10 - pos[i][1]) * 6.9;
-          return '<button type="button" data-mx="' + i + '" class="mx-dot" style="position:absolute;left:calc(' + L + '% - 18px);top:calc(' + T + '% - 18px);width:36px;height:36px;border-radius:50%;padding:0;font:inherit;font-size:16px;font-weight:700;cursor:pointer;z-index:' + (on ? 4 : 3) + ';border:2px solid ' + (on ? 'var(--text)' : 'transparent') + ';background:' + (on ? 'var(--primary)' : 'var(--primary-soft)') + ';color:' + (on ? '#fff' : 'var(--on-primary-soft)') + '">' + (i + 1) + '</button>' +
-            '<button type="button" data-mx="' + i + '" class="mx-lab" style="position:absolute;left:0;top:0;visibility:hidden;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:8px;cursor:pointer;z-index:2;background:var(--surface);color:var(--text);border:1px solid ' + (on ? 'var(--primary)' : 'var(--line)') + '">' + esc(x[0]) + '</button>';
+          return '<button type="button" data-mx="' + i + '" class="mx-dot" style="position:absolute;left:calc(' + L + '% - 18px);top:calc(' + T + '% - 18px);width:36px;height:36px;border-radius:50%;padding:0;font:inherit;font-size:16px;font-weight:700;cursor:pointer;z-index:' + (on ? 4 : 3) + ';border:2px solid ' + mxColor(pos[i]) + ';background:' + (on ? mxColor(pos[i]) : 'var(--surface)') + ';color:' + (on ? '#fff' : mxColor(pos[i])) + '">' + (i + 1) + '</button>' +
+            '<button type="button" data-mx="' + i + '" class="mx-lab" style="position:absolute;left:0;top:0;visibility:hidden;font:inherit;font-size:15px;font-weight:700;white-space:nowrap;padding:1px 6px;border-radius:8px;cursor:pointer;z-index:2;background:var(--surface);color:' + mxColor(pos[i]) + ';border:' + (on ? '2px' : '1px') + ' solid ' + mxColor(pos[i]) + '">' + esc(x[0]) + '</button>';
         }).join('') + '</div>' +
         '<div style="min-height:92px;max-height:30vh;overflow:auto;margin-top:8px;font-size:17px">' + (it ?
           '<b style="font-size:19px">' + (sel + 1) + '. ' + esc(it[0]) + '</b><div style="margin:2px 0">' + esc(it[4]) + '</div><div style="font-size:15px;color:var(--text-2)">旬:' + esc(it[3]) + (it[5] ? ' ・ 皮ごと:' + esc(it[5]) + ' ・ 種:' + esc(it[6]) : '') + '</div>'
