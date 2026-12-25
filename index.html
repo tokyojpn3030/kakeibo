@@ -324,6 +324,10 @@ main { padding: 0 16px; max-width: 640px; margin: 0 auto; }
 .med-cd b { font-size: 16px; line-height: 1.1; min-height: 18px; }
 .med-cd.today { border: 2px solid var(--primary); }
 .med-cd.miss { background: var(--warn-soft); }
+.pop-x { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,.25); color: #fff; font-size: 20px; font-weight: 700; cursor: pointer; }
+.pop-off { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pop-off input { width: 22px; height: 22px; flex: none; }
+.bub-off { display: block; margin-top: 6px; font-size: 14px; font-weight: 700; color: var(--danger); background: none; border: none; padding: 2px 0; cursor: pointer; text-decoration: underline; pointer-events: auto; }
 .med-banner { position: fixed; left: 12px; right: 12px; bottom: calc(84px + var(--safe-b)); z-index: 59; background: var(--good); color: #fff; font-size: 18px; font-weight: 700; padding: 14px 16px; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); cursor: pointer; }
 /* 下のナビ */
 .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
@@ -997,7 +1001,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
   'use strict';
 
   /* ---------- 設定と状態 ---------- */
-  var APP_VERSION = '2026-12-25 22:10 版195';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
+  var APP_VERSION = '2026-12-25 22:40 版196';   // ⚙ 設定の一番下に出る。新しい版か確かめる目印
   var EXPECT_SV = '窓口 版145';   // このアプリが使う窓口(Apps Script)の版。窓口を変えたら、ここと窓口の SERVER_VERSION を同じにする
   var CFG = window.KAKEIBO_CONFIG || { API_URL: '', MEMBERS: [] };
   var CENTRAL = CFG.CENTRAL_URL || '';   // 全部の家で共通の窓口
@@ -1010,6 +1014,31 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     set: function (k, v) { try { localStorage.setItem('kakeibo.' + k, v); } catch (e) {} },
     del: function (k) { try { localStorage.removeItem('kakeibo.' + k); } catch (e) {} }
   };
+  // 🔔 画面のお知らせ(ポップアップ)を「もう出さない」にしたもの(このスマホだけ)
+  var POP_KINDS = [['medTime', '💊 お薬の飲む時間'], ['medStock', '📦 お薬の残りが少ない'], ['medVisit', '🏥 受診の日(お薬・領収書の登録)'],
+    ['msg', '📢 伝言のお知らせ'], ['walk', '🐾 歩くキャラクターの吹き出し'], ['fun', '🎉 レシートを保存した時のメッセージ']];
+  var POP_FLAG = { walk: 'bubbleOff', fun: 'funOff' };   // 前からある止める設定をそのまま使う
+  function popOff(k) {
+    if (POP_FLAG[k]) return !!G.get(POP_FLAG[k]);
+    try { return !!JSON.parse(G.get('popOff') || '{}')[k]; } catch (e) { return false; }
+  }
+  function openPopSettings() {
+    openSheet('<div class="grip"></div><h2>🔔 画面のお知らせ</h2>' +
+      '<div class="note" style="font-size:16px;margin-bottom:8px">画面に出るお知らせを、出す・出さないで選べます(このスマホだけ)。お知らせの「もう出さない」で止めたものも、ここで戻せます。</div>' +
+      POP_KINDS.map(function (k) { return '<label class="check" style="margin:6px 0;font-size:18px"><input type="checkbox" data-pk="' + k[0] + '" style="width:26px;height:26px;flex:none"' + (popOff(k[0]) ? '' : ' checked') + '> <span>' + k[1] + '</span></label>'; }).join('') +
+      '<button class="btn btn-primary btn-block" id="ppBack" style="margin-top:12px">← 戻る</button>');
+    $('sheet').querySelectorAll('[data-pk]').forEach(function (c) { c.addEventListener('change', function () {
+      setPopOff(c.dataset.pk, !c.checked); toast(c.checked ? '出すようにしました' : '出さないようにしました');
+      if (/^med/.test(c.dataset.pk)) { G.del('medBanDis'); medCheckBanner(); }
+    }); });
+    $('ppBack').addEventListener('click', function () { closeSheet(); openSettings(); });
+  }
+  function setPopOff(k, v) {
+    if (POP_FLAG[k]) { if (v) G.set(POP_FLAG[k], '1'); else G.del(POP_FLAG[k]); return; }
+    var o; try { o = JSON.parse(G.get('popOff') || '{}'); } catch (e) { o = {}; }
+    if (v) o[k] = 1; else delete o[k];
+    G.set('popOff', JSON.stringify(o));
+  }
 
   /* ---------- 家(つなぐ先)の管理 ----------
      1台のスマホに複数の家を登録して切り替えられる。
@@ -7178,6 +7207,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
       '<button class="btn btn-tonal btn-block" id="stTalk">🗨 ふきだしと声(しゃべる)の設定</button>' +
       (feat('memo') ? '<button class="btn btn-tonal btn-block" id="stTicker">📢 予定のテロップ(買物の画面の上に流す)</button>' : '') +
       '<button class="btn btn-text btn-block" id="stHelp">❓ 読み取りの回数について</button>' +
+      '<button class="btn btn-tonal btn-block" id="stPop" style="margin-bottom:8px">🔔 画面のお知らせ(止めたものを戻す)</button>' +
       '<button class="btn btn-text btn-block" id="stAdmin">🛠 管理人(新しい家計簿を作る・引っ越し)</button>' +
       '<button class="btn btn-text btn-block" id="stClose">閉じる</button></div>' +
       '<div class="note" style="text-align:center;margin-top:8px">アプリの版:' + APP_VERSION + '</div>' +
@@ -7208,6 +7238,7 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     $('stClose').addEventListener('click', closeSheet);
     $('stUpdate').addEventListener('click', updateApp);
     $('stAdmin').addEventListener('click', openAdmin);
+    $('stPop').addEventListener('click', openPopSettings);
     $('stHelp').addEventListener('click', function () {
       openSheet('<div class="grip"></div><h2>❓ 読み取りの回数について</h2>' +
         '<div class="meta">レシートや納付書の読み取りには Google の Gemini を使っています。無料で使える回数に上限があります。</div>' +
@@ -7310,9 +7341,19 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     }
   }
   function msgBanner(text) {
+    if (popOff('msg')) return;
     var b = $('msgBanner'); if (!b) return toast(text);
-    b.textContent = text; b.classList.remove('hidden');
-    clearTimeout(msgBanner.t); msgBanner.t = setTimeout(function () { b.classList.add('hidden'); }, 6000);
+    b.innerHTML = '<button type="button" class="pop-x" id="mgX" aria-label="閉じる">✖</button><div style="padding-right:40px">' + esc(text) + '</div>' +
+      '<label class="pop-off" id="mgOffL"><input type="checkbox" id="mgOff"> このお知らせはもう出さない</label>';
+    b.classList.remove('hidden');
+    var hide = function () { b.classList.add('hidden'); };
+    $('mgOffL').addEventListener('click', function (e) { e.stopPropagation(); clearTimeout(msgBanner.t); msgBanner.t = setTimeout(hide, 8000); });
+    $('mgX').addEventListener('click', function (e) {
+      e.stopPropagation();
+      if ($('mgOff').checked) { setPopOff('msg', true); toast('伝言のお知らせは出さないようにしました(⚙ の「🔔 画面のお知らせ」で戻せます)'); }
+      hide();
+    });
+    clearTimeout(msgBanner.t); msgBanner.t = setTimeout(hide, 8000);
   }
   function refreshMsgs(force) {
     if (!feat('memo') || !state.owner || MSG.busy) return Promise.resolve();
@@ -7754,14 +7795,26 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     if (!feat('med') || !state.owner) { show('medBanner', false); return; }
     medLoadPlans();
     if (!medCheckBanner.synced) { medCheckBanner.synced = 1; setTimeout(function () { try { medSync(); } catch (e) {} }, 3000); }
-    var m = medLoad(), due = medDue(m), lines = [];
-    if (due.length) lines.push('💊 ' + due.map(medSlotName).join('・') + 'のお薬の時間です');
-    if (medNewAlerts(m).length) lines.push('📦 残りが少ないお薬があります');
-    if (medVisit(m)) lines.push('🏥 受診の日でした。お薬・領収書を登録しますか?');
+    var m = medLoad(), due = medDue(m), lines = [], kinds = [];
+    if (due.length && !popOff('medTime')) { lines.push('💊 ' + due.map(medSlotName).join('・') + 'のお薬の時間です'); kinds.push('medTime'); }
+    if (medNewAlerts(m).length && !popOff('medStock')) { lines.push('📦 残りが少ないお薬があります'); kinds.push('medStock'); }
+    var vp = medVisit(m);
+    if (vp && !popOff('medVisit')) { lines.push('🏥 受診の日でした。お薬・領収書を登録しますか?'); kinds.push('medVisit'); }
     var onMed = !!document.querySelector('#screen-med.active');
-    if (!lines.length || onMed) { show('medBanner', false); return; }
-    $('medBanner').innerHTML = lines.map(esc).join('<br>') + '<div style="font-size:15px;font-weight:400;margin-top:2px">押すと開きます</div>';
+    // ✖ で閉じたものは、中身が変わる(次の時間が来る など)まで出さない
+    var sig = today() + '|' + lines.join('/');
+    if (!lines.length || onMed || G.get('medBanDis') === sig) { show('medBanner', false); return; }
+    $('medBanner').innerHTML = '<button type="button" class="pop-x" id="mbX" aria-label="閉じる">✖</button>' +
+      '<div style="padding-right:40px">' + lines.map(esc).join('<br>') + '</div><div style="font-size:15px;font-weight:400;margin-top:2px">押すと開きます</div>' +
+      '<label class="pop-off" id="mbOffL"><input type="checkbox" id="mbOff"> このお知らせはもう出さない</label>';
     show('medBanner', true);
+    $('mbOffL').addEventListener('click', function (e) { e.stopPropagation(); });
+    $('mbX').addEventListener('click', function (e) {
+      e.stopPropagation();
+      if ($('mbOff').checked) { kinds.forEach(function (k) { setPopOff(k, true); }); toast('このお知らせは出さないようにしました(⚙ の「🔔 画面のお知らせ」で戻せます)'); }
+      else G.set('medBanDis', sig);
+      show('medBanner', false);
+    });
   }
   function medTake(k, undo, date) {
     var m = medLoad(), t = date || today();
@@ -9436,6 +9489,9 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     var msg = G.get('bubbleOff') ? '' : talkMessage(), bub = null, PAUSE = msg ? Math.max(4500, msg.length * 260) : 0, paused = 0;
     if (msg) {
       bub = document.createElement('div'); bub.className = 'walk-bubble'; bub.textContent = msg; bub.style.opacity = '0';
+      var bo = document.createElement('button'); bo.type = 'button'; bo.className = 'bub-off'; bo.textContent = '✖ 吹き出しをもう出さない';
+      bo.addEventListener('click', function () { setPopOff('walk', true); bub.remove(); toast('吹き出しは出さないようにしました(⚙ の「🔔 画面のお知らせ」で戻せます)'); });
+      bub.appendChild(bo); bub.style.pointerEvents = 'auto';
       document.body.appendChild(bub);
     }
     function place(x) {
@@ -9664,10 +9720,13 @@ b.hk { background: #fff3a8; color: #3a2e00; padding: 0 4px; border-radius: 4px; 
     document.querySelectorAll('.fun-pop,.fun-bubble').forEach(function (x) { x.remove(); });
     var e = document.createElement('div'); e.className = 'fun-pop'; e.textContent = emoji;
     var b = document.createElement('div'); b.className = 'fun-bubble'; b.textContent = text;
+    var bo = document.createElement('button'); bo.type = 'button'; bo.className = 'bub-off'; bo.style.margin = '6px auto 0'; bo.textContent = '✖ このメッセージをもう出さない';
+    bo.addEventListener('click', function () { setPopOff('fun', true); e.remove(); b.remove(); toast('メッセージは出さないようにしました(⚙ の「🔔 画面のお知らせ」で戻せます)'); });
+    b.appendChild(bo); b.style.pointerEvents = 'auto';
     document.body.appendChild(e); document.body.appendChild(b);
     speak(text);
-    setTimeout(function () { e.classList.add('out'); b.style.transition = 'opacity .3s'; b.style.opacity = '0'; }, 3600);
-    setTimeout(function () { e.remove(); b.remove(); }, 4100);
+    setTimeout(function () { e.classList.add('out'); b.style.transition = 'opacity .3s'; b.style.opacity = '0'; }, 5000);
+    setTimeout(function () { e.remove(); b.remove(); }, 5500);
   }
   var SWEETS = /ケーキ|プリン|アイス|チョコ|菓子|ドーナツ|団子|だんご|大福|饅頭|まんじゅう|クッキー|シュー|どら焼|ゼリー|ようかん|羊羹|パフェ|タルト|マカロン|スイーツ|ワッフル|カステラ|せんべい|煎餅|ポテトチップ|グミ|キャンディ|あめ/;
   var SWEET_EMOJI = ['🍰', '🍮', '🍩', '🍦', '🍫', '🍪', '🍡', '🧁'];
